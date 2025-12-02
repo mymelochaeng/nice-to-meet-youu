@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>nice to meet you!</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* 폰트 및 기본 설정 */
+body {
+  margin: 0;
+  overflow: hidden;
+  font-family: 'Inter', sans-serif; /* 기본 폰트 */
+  color: #ffffff; /* 기본 텍스트 색상 */
+}
+
+/* 이미지 컨테이너를 화면 전체에 고정 */
+#image-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1; /* 캔버스보다 아래에 위치 */
+}
+
+/* 🌟 배경 이미지 (첫 번째 링크): 화면 꽉 채우기 */
+#background-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* 화면을 꽉 채우도록 설정 */
+}
+
+/* 🌟 오버레이 그래픽 (두 번째 링크): 중앙 정렬 및 크기 조정, 초기 투명 (버튼 클릭 후 등장) */
+#overlay-img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%); /* 중앙 정렬 */
+    
+    width: auto;
+    height: auto;
+    max-width: 95vw; /* 95%로 수정됨 */
+    max-height: 95vh; /* 95%로 수정됨 */
+    object-fit: contain; /* 이미지가 잘리지 않게 조정 */
+
+    z-index: 2; 
+    opacity: 0; 
+    transition: opacity 2s ease-in-out; 
+}
+
+/* 캔버스: 초기 투명 (버튼 클릭 후 등장) */
+#myCanvas {
+  display: block;
+  position: relative;
+  z-index: 3; 
+  background-color: transparent; 
+  opacity: 0; 
+  transition: opacity 3s ease-in-out; /* 원들이 나타나는 시간 */
+}
+
+/* 🌟 등장 애니메이션을 위한 클래스 */
+.is-visible {
+    opacity: 1 !important;
+}
+
+/* -------------------- */
+/* 🌟 동적 메시지 스타일링 (충돌 시 생성되는 요소) */
+/* -------------------- */
+.collision-message {
+    position: fixed;
+    z-index: 20; /* 가장 위에 */
+    font-family: 'Pacifico', cursive; /* 긍정적이고 감성적인 폰트 */
+    font-size: clamp(0.7rem, 1vw, 1rem); /* 글자 크기 축소 */
+    
+    /* 텍스트 박스 스타일링 */
+    background-color: rgba(255, 255, 255, 0.9); /* 반투명 흰색 배경 */
+    color: #ff69b4; /* 핫핑크 색상 텍스트 (배경과 대비) */
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); /* 작은 그림자 */
+    
+    white-space: nowrap; /* 텍스트 줄바꿈 방지 */
+    text-shadow: none; /* 핑크 그림자 제거 */
+    pointer-events: auto; /* 호버 이벤트 허용 */
+    
+    /* 애니메이션 시작 상태: 작고 투명 */
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.5); 
+    transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* 바운스 효과 */
+}
+
+/* 메시지 등장 효과 */
+.collision-message.show {
+    opacity: 1;
+    transform: translate(-50%, -100%) scale(1); /* 위로 빠르게 떠오르며 정상 크기로 나타남 */
+}
+
+/* 메시지 호버 효과 */
+.collision-message:hover {
+    box-shadow: 0 6px 15px rgba(255, 105, 180, 0.5); /* 핑크색 강조 그림자 */
+    transform: translate(-50%, -110%) scale(1.05); /* 살짝 더 커지고 위로 이동 */
+    transition: all 0.3s ease-in-out;
+}
+
+/* -------------------- */
+/* 🌟 시작 버튼 스타일링 */
+/* -------------------- */
+#startButton {
+    position: fixed;
+    top: 50%; /* 중앙에 배치 */
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10; 
+    padding: 1rem 2rem;
+    font-size: clamp(1rem, 2vw, 1.5rem);
+    color: #ffffff;
+    background: linear-gradient(135deg, rgb(255, 128, 195), rgb(202, 128, 255)); 
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+    font-family: 'Pacifico', cursive, sans-serif;
+    opacity: 1;
+}
+
+#startButton:hover {
+    box-shadow: 0 10px 20px rgba(255, 128, 195, 0.4);
+    transform: translate(-50%, -50%) scale(1.05);
+}
+
+/* 버튼 사라지는 효과 */
+.fade-out {
+    opacity: 0 !important;
+    transform: translate(-50%, -50%) scale(0.8) !important;
+    transition: all 1s ease-out;
+    pointer-events: none; 
+}
+</style>
+</head>
+<body>
+  
+  <!-- 🌟 정적 헤더 텍스트는 요청에 따라 제거되었습니다. -->
+  
+  <!-- 시작 버튼 -->
+  <button id="startButton">Let's go to an eternal and precious relationship!</button>
+
+  <!-- 이미지 컨테이너 -->
+  <div id="image-container">
+    <!-- 배경 이미지 -->
+    <img id="background-img" src="https://i.imgur.com/xFfCfTi.jpeg" alt="배경 이미지" onerror="this.style.display='none'">
+    <!-- 오버레이 그래픽 -->
+    <img id="overlay-img" src="https://i.imgur.com/2Gpl5D9.png" alt="오버레이 그래픽" onerror="this.style.display='none'">
+  </div>
+  
+  <!-- 캔버스 (원 애니메이션) -->
+  <canvas id="myCanvas"></canvas>
+
+<script>
+// 캔버스 요소 가져오기
+const canvas = document.getElementById('myCanvas');
+const ctx = canvas.getContext('2d');
+const overlayImg = document.getElementById('overlay-img');
+const startButton = document.getElementById('startButton');
+const body = document.body; // 동적 메시지 추가를 위해 body 참조
+
+// 캔버스 크기를 윈도우 크기에 맞게 설정
+function setCanvasSize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+setCanvasSize();
+window.addEventListener('resize', setCanvasSize);
+
+// --- 사용자 정의 RGB 색상 배열 ---
+const customColors = [
+    'rgb(255, 97, 105)', 'rgb(255, 128, 195)', 'rgb(255, 187, 220)',
+    'rgb(255, 230, 169)', 'rgb(255, 202, 97)', 'rgb(180, 247, 170)',
+    'rgb(131, 246, 255)', 'rgb(202, 128, 255)' 
+];
+
+// 🌟 충돌 시 나타날 긍정적 메시지 목록
+const collisionMessages = [
+    "우리가 함께했던 시간",
+    "지금, 여기에서의 만남",
+    "같은 학교, 같은 직장, 서로의 관심사",
+    "메시지 교환",
+    "잠시 멀어졌던 소중한 인연은 언젠가 다시 만날 수 있는 가능성으로 남아 있습니다.",
+    "인터넷 플랫폼은 시공간을 초월하는 무한한 연결성을 제공합니다.",
+    "플랫폼은 당신의 삶에 긍정적인 영향을 미칠 인연을 전략적으로 선별하고 지원합니다.",
+    "사용자의 기쁨과 행복이 담긴 긍정적인 경험을 데이터로 기록하고 영속시킬 수 있도록 최선을 다하겠습니다."
+];
+
+let lastMessageTime = 0;
+const messageDisplayCoolDown = 100; // 메시지가 표시되는 최소 프레임 간격 (충돌 빈도 조절)
+
+// --- 원(Circle) 객체 정의 ---
+class Circle {
+    constructor(x, y, radius, dx, dy, color) {
+        this.x = x;
+        this.y = y;
+        this.baseRadius = radius; 
+        this.radius = radius;     
+        this.dx = dx; 
+        this.dy = dy; 
+        this.color = color;       
+        this.isColliding = false; 
+        this.collisionScale = 1;  
+    }
+
+    draw() {
+        ctx.beginPath();
+        // 충돌 시 하얀색으로 커지고 빛나는 효과
+        if (this.isColliding) {
+            ctx.shadowBlur = 20; 
+            ctx.shadowColor = 'rgba(255, 255, 255, 1)'; 
+            ctx.fillStyle = 'white'; 
+            
+            const currentRadius = this.baseRadius * this.collisionScale;
+            ctx.arc(this.x, this.y, currentRadius, 0, Math.PI * 2, false);
+            
+        } else {
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = this.color;
+            ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
+        }
+        
+        ctx.fill();
+        
+        // 하얀색 테두리
+        ctx.strokeStyle = '#ffffff'; 
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        
+        ctx.closePath();
+    }
+
+    update() {
+        // 벽 충돌 감지 및 속도 반전
+        if (this.x + this.radius > canvas.width || this.x - this.radius < 0) {
+            this.dx = -this.dx;
+        }
+        if (this.y + this.radius > canvas.height || this.y - this.radius < 0) {
+            this.dy = -this.dy;
+        }
+
+        // 위치 이동
+        this.x += this.dx;
+        this.y += this.dy;
+
+        // 충돌 크기 효과 감소 (원래 크기로 복귀)
+        if (this.collisionScale > 1) {
+            this.collisionScale -= 0.05;
+        } else {
+            this.collisionScale = 1;
+            this.isColliding = false;
+        }
+        
+        this.radius = this.baseRadius * this.collisionScale;
+
+        this.draw();
+    }
+
+    applyCollisionEffect() {
+        this.isColliding = true;
+        this.collisionScale = 3; 
+    }
+}
+
+// 두 원 사이의 거리 계산 함수
+function getDistance(x1, y1, x2, y2) {
+    const xDist = x2 - x1;
+    const yDist = y2 - y1;
+    return Math.sqrt(Math.pow(xDist, 2) + Math.pow(yDist, 2));
+}
+
+// 🌟 충돌 처리 함수 수정: 충돌 위치 전달
+function handleCollisions() {
+    let collisionOccurred = false;
+    let avgCollisionX = 0;
+    let avgCollisionY = 0;
+    let collisionCount = 0;
+    const currentTime = performance.now();
+
+    for (let i = 0; i < circleArray.length; i++) {
+        for (let j = i + 1; j < circleArray.length; j++) {
+            const circle1 = circleArray[i];
+            const circle2 = circleArray[j];
+            
+            const distance = getDistance(circle1.x, circle1.y, circle2.x, circle2.y);
+            const sumOfRadii = circle1.baseRadius + circle2.baseRadius; 
+
+            if (distance < sumOfRadii) {
+                collisionOccurred = true;
+                
+                // 충돌 위치 평균 계산 (동적 메시지 표시용)
+                avgCollisionX += (circle1.x + circle2.x) / 2;
+                avgCollisionY += (circle1.y + circle2.y) / 2;
+                collisionCount++;
+
+                circle1.applyCollisionEffect();
+                circle2.applyCollisionEffect();
+                
+                const tempDx = circle1.dx;
+                const tempDy = circle1.dy;
+                circle1.dx = circle2.dx;
+                circle1.dy = circle2.dy;
+                circle2.dx = tempDx;
+                circle2.dy = tempDy;
+            }
+        }
+    }
+
+    // 충돌이 발생했고, 메시지 표시 쿨다운이 지났다면 메시지를 업데이트합니다.
+    if (collisionOccurred && animationStarted && (currentTime - lastMessageTime > messageDisplayCoolDown)) {
+        const collisionX = avgCollisionX / collisionCount;
+        const collisionY = avgCollisionY / collisionCount;
+        
+        displayRandomMessage(collisionX, collisionY);
+        lastMessageTime = currentTime;
+    }
+}
+
+// 🌟 무작위 메시지를 충돌 위치에 표시하는 함수
+function displayRandomMessage(x, y) {
+    if (!collisionMessages.length) return;
+
+    const randomIndex = Math.floor(Math.random() * collisionMessages.length);
+    const message = collisionMessages[randomIndex];
+    
+    // 새 DOM 요소 생성
+    const messageElement = document.createElement('div');
+    messageElement.classList.add('collision-message');
+    messageElement.textContent = message;
+    
+    // 캔버스 좌표를 뷰포트 좌표로 변환하여 위치 설정
+    messageElement.style.left = `${x}px`;
+    messageElement.style.top = `${y}px`;
+    
+    // 메시지 DOM에 추가
+    body.appendChild(messageElement);
+    
+    // 클래스를 추가하여 CSS 애니메이션(폭발/떠오르기) 시작
+    setTimeout(() => {
+        messageElement.classList.add('show');
+    }, 10); 
+    
+    // 1.5초 후 메시지 서서히 사라지기
+    setTimeout(() => {
+        messageElement.style.opacity = '0';
+        // 사라질 때 위로 더 떠오르는 효과를 추가하여 '폭발 후 소멸' 느낌 강화
+        messageElement.style.transform = 'translate(-50%, -150%) scale(0.7)'; 
+    }, 1500);
+    
+    // 완전히 사라진 후 DOM에서 제거
+    setTimeout(() => {
+        messageElement.remove();
+    }, 2000);
+}
+
+
+// --- 애니메이션 설정 및 시작 제어 ---
+const circleArray = [];
+const numberOfCircles = 50; 
+let animationStarted = false; 
+
+// 무작위 원 생성 (초기 상태)
+function initializeCircles() {
+    for (let i = 0; i < numberOfCircles; i++) {
+        const radius = Math.random() * 5 + 3;
+        let x = Math.random() * (canvas.width - radius * 2) + radius;
+        let y = Math.random() * (canvas.height - radius * 2) + radius;
+        
+        const dx = (Math.random() - 0.5) * 2.5; 
+        const dy = (Math.random() - 0.5) * 2.5; 
+        
+        const randomColor = customColors[Math.floor(Math.random() * customColors.length)];
+        
+        circleArray.push(new Circle(x, y, radius, dx, dy, randomColor));
+    }
+}
+
+// --- 애니메이션 루프 ---
+function animate() {
+    requestAnimationFrame(animate);
+    
+    if (!animationStarted) {
+        return; 
+    }
+    
+    ctx.clearRect(0, 0, canvas.width, canvas.height); 
+    handleCollisions();
+    
+    for (let i = 0; i < circleArray.length; i++) {
+        circleArray[i].update();
+    }
+}
+
+// --- 시작 함수: 버튼 클릭 시 호출됨 ---
+function startAnimation() {
+    // 1. 버튼 숨기기 (Fade-out 효과)
+    startButton.classList.add('fade-out');
+
+    // 2. 1초 후 버튼 요소 DOM에서 제거
+    setTimeout(() => {
+        startButton.style.display = 'none';
+    }, 1000); 
+
+    // 3. 0.5초 후, 오버레이 이미지 등장 (Fade-in 2초)
+    setTimeout(() => {
+        overlayImg.classList.add('is-visible'); 
+
+    }, 500); // 0.5초 지연
+
+    // 4. 2.5초 후, 원 애니메이션 등장 (Fade-in 3초)
+    setTimeout(() => {
+        canvas.classList.add('is-visible');
+        animationStarted = true; // 원 그리기 시작 플래그 활성화
+
+    }, 2500); // 2.5초 지연
+}
+
+// 5. 초기 원 배열 생성
+initializeCircles();
+
+// 6. 애니메이션 루프 시작
+animate();
+
+// 7. 버튼 클릭 이벤트 리스너 추가
+startButton.addEventListener('click', startAnimation);
+</script>
+</body>
+</html>
